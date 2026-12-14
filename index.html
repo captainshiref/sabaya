@@ -1875,9 +1875,7 @@ var BRAND='أكاديمية صبايا الرياضية – Team SA';var BRAND0=
 var KEY='sabaya_academy_v1';
 var DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 var BDAY='اشتراك مجاني (عيد ميلاد)';var SESSION_TYPES=['اشتراك 8 حصص',BDAY,'دفعة متبقية','حصة تجريبية','أخرى'];
-/* ===== طبقة البيانات أونلاين (Firebase) / تجربة ===== */
-var FBCFG=/*FBCFG*/{url:"https://nnjmvipsrvbtrrodzewk.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5uam12aXBzcnZidHJyb2R6ZXdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTk3NjQsImV4cCI6MjExMjc3NTc2NH0.b1KaI31mkU4ZgN7c2mmL7nd0j9NY3198ztsWn558AjA"}/*END*/;   // {url:'https://xxxx.supabase.co', key:'...'}
-/* ===== عميل قاعدة البيانات (Supabase REST) ===== */
+var FBCFG={url:"https://nnjmvipsrvbtrrodzewk.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5uam12aXBzcnZidHJyb2R6ZXdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTk3NjQsImV4cCI6MjExMjc3NTc2NH0.b1KaI31mkU4ZgN7c2mmL7nd0j9NY3198ztsWn558AjA"};   
 var SB={url:'',key:'',token:'',refresh:'',user:null};
 function sbLoad(){
   if(!FBCFG)return null;
@@ -1937,7 +1935,6 @@ var D=migrate(null),tab='home',ME=null,editing=null;
 var SYNCED={},READY=false,DB=null,AUTH=null,CUR=null,ROLE=null,PEND=false,INITED=null,SETUPNAME='',UNSUB=null,BUSY=false;
 var DEMOKEY='sabaya_demo_v10';
 function cl_(s){return String(s).replace(/[\/~]/g,'_')}
-/* ===== الفروع: كل فرع بياناته لوحده في نفس النظام ===== */
 function brName(id){var b=BRROOT.branches.filter(function(x){return x.id===id})[0];return b?b.name:''}
 function brActive(){var ls='';try{ls=localStorage.getItem(KEY+'_br')||''}catch(e){}return (ME&&ME.role!=='admin'&&ME.bid)?ME.bid:(BRROOT.active||ls||(BRROOT.branches[0]||{}).id||'')}
 function brUse(id){
@@ -1958,11 +1955,13 @@ function brFix(){
   brUse(ROOTDATA[want]?want:BRROOT.branches[0].id);
 }
 function allParts(){
+  var adm=(!ME)||ME.role==='admin';
+  var skip=adm?{}:{rates:1,payPaid:1,payAdj:1,log:1};
   var out={},rp=toParts({branches:BRROOT.branches,users:ROOTUSERS});
   Object.keys(rp).forEach(function(id){out['0~'+id]=rp[id]});
   BRROOT.branches.forEach(function(b){
     var ds=ROOTDATA[b.id]||migrate(null),copy={};
-    Object.keys(ds).forEach(function(k){if(k!=='users')copy[k]=ds[k]});
+    Object.keys(ds).forEach(function(k){if(k!=='users'&&!skip[k])copy[k]=ds[k]});
     var bp=toParts(copy);
     Object.keys(bp).forEach(function(id){out[b.id+'~'+id]=bp[id]});
   });
@@ -2075,7 +2074,6 @@ function assemble(P){
   return migrate(d);
 }
 function syncedObj(){var P={};Object.keys(SYNCED).forEach(function(id){P[id]=JSON.parse(SYNCED[id])});return P}
-/* حفظ: بيكتب بس الأجزاء اللي اتغيرت. أوفلاين بيتحفظ على الجهاز وبيترفع لوحده */
 function save(){
   if(!READY){alert('البيانات لسه بتتحمل، استنى ثواني وجرب تاني.');return false}
   var np=allParts(),ch=[],del=[];
@@ -2162,6 +2160,13 @@ function resolveMe(){
   return u||null;
 }
 function startSession(u){
+  if(MODE!=='demo'&&u){
+    var own='';try{own=localStorage.getItem(KEY+'_owner')||''}catch(e){}
+    if(own&&own!==u.id){
+      try{localStorage.removeItem(CKEY);localStorage.removeItem(QKEY);localStorage.removeItem(KEY+'_br')}catch(e){}
+    }
+    try{localStorage.setItem(KEY+'_owner',u.id)}catch(e){}
+  }
   CUR=u;ROLE=null;READY=false;PEND=false;SYNCED={};ROOTDATA={};BRROOT={branches:[]};ROOTUSERS=[];D=migrate(null);
   if(UNSUB){UNSUB();UNSUB=null}
   if(!u){render();return}
@@ -2254,6 +2259,12 @@ function gateScreen(){
   }
   return h+'<p class="hint">ادخل بالإيميل والباسورد</p><input id="le" type="email" placeholder="الإيميل" autocomplete="username"><input id="lp" type="password" placeholder="الباسورد" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')doLogin()"><br><button class="b g" onclick="doLogin()">دخول</button> <button class="b y" onclick="forgot()">نسيت الباسورد</button></div>';
 }
+function wipeLocal(){
+  try{
+    localStorage.removeItem(CKEY);localStorage.removeItem(QKEY);localStorage.removeItem(RKEY);
+    localStorage.removeItem(KEY+'_br');localStorage.removeItem(KEY+'_owner');
+  }catch(e){}
+}
 function sbClear(){SB.token='';SB.refresh='';SB.user=null;sbSave();if(POLL){clearInterval(POLL);POLL=null}}
 function setupAdmin(){
   var n=document.getElementById('an').value.trim(),em=document.getElementById('ae').value.trim().toLowerCase(),a=document.getElementById('ap').value,b=document.getElementById('ap2').value;
@@ -2276,6 +2287,7 @@ function doLogin(){
 function logout(){
   if(MODE==='demo'){ME=null;sessionStorage.removeItem('sab_user');render();return}
   var t=SB.token;sbClear();CUR=null;ROLE=null;ME=null;
+  wipeLocal();
   if(t)sbReq('/auth/v1/logout',{method:'POST',auth:false,headers:{}}).catch(function(){});
   startSession(null);render();
 }
@@ -2312,6 +2324,7 @@ function migrate(x){
   return x;
 }
 function logA(t){
+  if(ME&&ME.role!=='admin')return;
   D.log.push({ts:new Date().toISOString(),u:ME?ME.name:'',a:t});
   if(D.log.length>3000)D.log.splice(0,D.log.length-3000);
 }
@@ -2472,7 +2485,6 @@ function attSheet(){
     h+='<tr><td>'+(i+1)+'</td><td title="'+esc(p.name)+'">'+esc(p.name)+'</td>'+cells.join('')+'<td class="cnt"><b>'+n+'</b></td></tr>';
   });
   h+='</table>'+(list.length?'':'<p class="hint">مفيش لاعبين في المجموعة دي.</p>')+'</div>';
-  /* غياب للمتابعة */
   var t=today(),fi=window._fi;
   if(fi==null||fi>=S.ses.length||!S.ses[fi]||window._fsid!==S.id){fi=-1;S.ses.forEach(function(q,i){var ef=effDate(q);if(ef&&ef<=t)fi=i});if(fi<0)fi=0;window._fi=fi;window._fsid=S.id}
   var fq=S.ses[fi],fd=effDate(fq),isT=fd===t;
@@ -2907,7 +2919,6 @@ function profile(){
   H+='<div class="card"><h2>📝 الملاحظات المرتبطة ('+nt.length+')</h2>'+(nt.length?'<table><tr><th>الوقت</th><th>النوع</th><th>التفاصيل</th><th>الحالة</th></tr>'+nt.map(function(n){return '<tr><td>'+esc(fdt(n.ts))+'</td><td>'+esc(n.type)+'</td><td>'+esc(n.text)+'</td><td>'+(n.status==='done'?'تم الحل':'مفتوحة')+'</td></tr>'}).join('')+'</table>':'<p class="hint">مفيش ملاحظات مكتوبة باسم اللاعب أو رقم تليفونه.</p>')+'<p class="hint">الملاحظات بتتربط بالاسم أو رقم التليفون المكتوب فيها.</p></div></div></div>';
   return H;
 }
-/* تقرير الشهر */
 function firstSeen(p){
   if(p.created)return p.created;var m='';
   D.pays.forEach(function(x){if(x.pid===p.id&&(!m||x.date<m))m=x.date});
@@ -2940,7 +2951,6 @@ function report(){
   h+='<div><div class="card"><h2>🚪 اشتراكهم خلص في الشهر ده ولسه مجددوش ('+drop.length+')</h2>'+(drop.length?'<table>'+drop.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.group)+'</td><td>'+esc(p.phone)+'</td><td>'+esc(status(p).exp)+'</td></tr>'}).join('')+'</table>':'<p class="hint">مفيش.</p>')+'<p class="hint">ده معناه إنهم خلصوا اشتراكهم في الشهر ده ومفيش اشتراك جديد لحد النهارده، مش بالضرورة إنهم تركوا الأكاديمية.</p></div></div></div>';
   return h;
 }
-/* مرتبات المدربين */
 function payrollData(mon){
   var R={};
   Object.keys(D.att).filter(function(d){return d.indexOf(mon)===0}).forEach(function(d){
@@ -3011,7 +3021,6 @@ function unpayEmp(id){
   var mon=window._pm||today().slice(0,7),k=mon+'|'+id,r=D.payPaid[k];if(!r||!confirm('إلغاء صرف المرتب؟ المصروف هيتشال من اليومية.'))return;
   D.exp=D.exp.filter(function(x){return x.id!==r.exp});delete D.payPaid[k];var e=empById(id);logA('إلغاء صرف مرتب '+(e?e.name:''));save();render();
 }
-/* حضور وانصراف: PIN */
 function kioskCard(){
   var m=window._kmsg;
   return '<div class="card login" style="max-width:420px;margin-top:20px"><h2>⏱️ حضور وانصراف الموظفين</h2><p class="hint">اكتب الرقم السري بتاعك واضغط حضور أو انصراف. مش محتاج تدخل على السيستم.</p><input id="kpin" type="password" inputmode="numeric" autocomplete="off" placeholder="الرقم السري (PIN)" onkeydown="if(event.key===\'Enter\')kiosk(\'auto\')"><br><button class="b g" style="font-size:20px;padding:16px 28px" onclick="kiosk(\'auto\')">✅ سجّل حضورك / انصرافك</button>'+(m?'<div class="sum" style="background:'+(m.ok?'#2f8f4e':'#b3262d')+';font-size:17px;display:block">'+esc(m.t)+'</div>':'')+'</div>';
@@ -3035,7 +3044,6 @@ function kiosk(kind){
   kdone();
 }
 function kdone(){var m=window._kmsg;render();setTimeout(function(){if(window._kmsg===m){window._kmsg=null;var k=document.getElementById('kpin');if(!k||!k.value)render()}},7000)}
-/* حضور الموظفين (مدير) */
 function attEmp(){
   var mon=window._am||today().slice(0,7),t=today(),emps=D.emps.filter(function(e){return e.active!==false&&(e.pinh||num(e.hourly)>0)});
   var h='<div class="card"><div class="row">⏱️ حضور الموظفين - شهر: <input type="month" value="'+mon+'" onchange="window._am=this.value;render()"> <button class="b g noprint" onclick="window.print()">🖨️ طباعة</button></div></div>';
@@ -3049,7 +3057,6 @@ function attEmp(){
 function addClk(){var e=document.getElementById('mc_e').value,d=document.getElementById('mc_d').value,i=parseT(document.getElementById('mc_i').value),o=parseT(document.getElementById('mc_o').value);if(!e||!d||!i){alert('اختار العامل والتاريخ واكتب وقت الحضور زي: 10:00 ص');return}if(o===null){alert('وقت الانصراف مكتوب غلط. اكتبه زي: 5:30 م');return}D.clock.push({id:uid(),e:e,d:d,in:i,out:o,manual:true});var x=empById(e);logA('إضافة سجل حضور يدوي لـ '+(x?x.name:'')+' '+d);save();render()}
 function setClk(id,f,v){var r=D.clock.filter(function(x){return x.id===id})[0];if(!r)return;var pv=parseT(v);if(pv===null||(f==='in'&&!pv)){alert('اكتب الوقت زي: 10:30 ص أو 5:15 م');render();return}r[f]=pv;r.manual=true;var x=empById(r.e);logA('تعديل سجل حضور '+(x?x.name:'')+' '+r.d);save();render()}
 function delClk(id){if(!confirm('حذف السجل ده؟'))return;var r=D.clock.filter(function(x){return x.id===id})[0];D.clock=D.clock.filter(function(x){return x.id!==id});var x=r&&empById(r.e);logA('حذف سجل حضور '+(x?x.name:'')+' '+(r?r.d:''));save();render()}
-/* المنتجات والمبيعات */
 function lowStock(p){return num(p.stock)<=num(p.min)}
 function prod(){
   var admin=isAdmin(),td=today();
@@ -3165,7 +3172,6 @@ function beltCard(p){
   var hist=(p.beltHist||[]).slice().reverse();
   return '<div class="card"><h2>🥋 الحزام والاتحاد</h2><div>الحزام الحالي: <b>'+esc(p.belt||'—')+'</b> &nbsp; اختبار الحزام الجاي: <b>'+esc(p.beltNext||'—')+'</b></div><div>الاتحاد: '+esc(p.fedName||'—')+' &nbsp; رقم القيد: '+esc(p.fedId||'—')+' &nbsp; المستوى: '+esc(p.fedLevel||'—')+' &nbsp; ينتهي القيد: <b>'+esc(p.fedExp||'—')+'</b></div>'+(hist.length?'<div class="hint" style="margin-top:6px">تاريخ الأحزمة: '+hist.map(function(x){return esc(x.belt)+' ('+x.d+')'}).join(' ← ')+'</div>':'')+'</div>';
 }
-/* حصص تجريبية */
 function trials(){
   var st=window._ts||'new',t=today(),all=D.trials,joined=all.filter(function(x){return x.status==='joined'}).length,decided=all.filter(function(x){return x.status!=='new'}).length;
   var list=all.filter(function(x){return st==='all'||x.status===st}).sort(function(a,b){return a.date<b.date?1:-1});
@@ -3179,7 +3185,6 @@ function addTrial(){var n=document.getElementById('tn').value.trim();if(!n){aler
 function setTrial(id,s){var x=D.trials.filter(function(y){return y.id===id})[0];x.status=s;if(s!=='joined')delete x.pid;logA('تجريبي '+x.name+': '+s);save();render()}
 function delTrial(id){if(!confirm('حذف السجل؟'))return;D.trials=D.trials.filter(function(y){return y.id!==id});save();render()}
 function trialJoin(id){var x=D.trials.filter(function(y){return y.id===id})[0];window._trialId=id;window._draftFor='new';window._draft={name:x.name,phone:x.phone,guardian:x.guardian||'',group:x.group};window._tmpPhoto=null;editing='new';tab='players';window.scrollTo(0,0);render()}
-/* بطولات واتحاد */
 function events(){
   var t=today(),admin=isAdmin();
   var up=D.events.filter(function(e){return e.date>=t}).sort(function(a,b){return a.date<b.date?-1:1}),past=D.events.filter(function(e){return e.date<t}).sort(function(a,b){return a.date<b.date?1:-1});
@@ -3192,7 +3197,6 @@ function events(){
 }
 function addEvent(){var n=document.getElementById('vn').value.trim(),d=document.getElementById('vd').value;if(!n||!d){alert('اكتب اسم البطولة وتاريخها');return}D.events.push({id:uid(),name:n,date:d,place:document.getElementById('vp').value.trim(),notes:document.getElementById('vnt').value.trim(),players:Array.prototype.map.call(document.getElementById('vpl').selectedOptions,function(o){return o.value})});logA('بطولة: '+n+' '+d);save();render()}
 function delEvent(id){if(!confirm('حذف البطولة؟'))return;D.events=D.events.filter(function(e){return e.id!==id});save();render()}
-/* المصروفات */
 function expsTab(){
   var mon=window._em||today().slice(0,7),F=finTotals(mon),L=D.exp.filter(function(x){return x.date.indexOf(mon)===0}).sort(function(a,b){return a.date<b.date?1:-1}),C={};
   L.forEach(function(x){var c=x.cat||'غير مصنف';C[c]=(C[c]||0)+num(x.amount)});
