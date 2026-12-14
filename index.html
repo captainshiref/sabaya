@@ -2565,14 +2565,14 @@ function save(){
   for(var i=0;i<rows.length;i+=150){
     (function(part){
       sbReq('/rest/v1/parts',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:part})
-        .then(function(){if(i>=rows.length-150)PEND=false})
+        .then(function(){if(i>=rows.length-150){PEND=false;if(!typing())render()}})
         .catch(function(){fail(part)});
     })(rows.slice(i,i+150));
   }
   for(var j=0;j<del.length;j+=150){
     (function(part){
       sbReq('/rest/v1/parts?id=in.('+part.map(encodeURIComponent).join(',')+')',{method:'DELETE',prefer:'return=minimal'})
-        .then(function(){if(j>=del.length-150&&!rows.length)PEND=false})
+        .then(function(){if(j>=del.length-150&&!rows.length){PEND=false;if(!typing())render()}})
         .catch(function(){fail(part)});
     })(del.slice(j,j+150));
   }
@@ -2610,7 +2610,7 @@ function resolveMe(){
   if(!CUR||!READY||!ROLE||ROLE==='none')return null;
   var em=(CUR.email||'').toLowerCase();
   var u=D.users.filter(function(x){return (x.email||'').toLowerCase()===em})[0];
-  if(!u&&ROLE==='admin'){u={id:uid(),name:SETUPNAME||(CUR.displayName)||em.split('@')[0],role:'admin',email:em,au:CUR.uid};D.users.push(u);save()}
+  if(!u&&ROLE==='admin'&&READY&&!BUSY){var mn='';try{mn=localStorage.getItem(KEY+'_myname')||''}catch(e){}u={id:uid(),name:SETUPNAME||mn||(CUR.displayName)||em.split('@')[0],role:'admin',email:em,au:CUR.id||CUR.uid};D.users.push(u);save()}
   return u||null;
 }
 function startSession(u){
@@ -2716,7 +2716,7 @@ function setupAdmin(){
     sbSet(d);var u=sbSessionUser(d);
     return sbReq('/rest/v1/roles',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{uid:u.id,role:'admin',email:em,name:n}}).then(function(){
       return sbReq('/rest/v1/meta',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{id:'init',j:JSON.stringify({at:Date.now(),by:em})}});
-    }).then(function(){SETUPNAME=n;INITED=true;BUSY=false;tab='home';startSession(u)});
+    }).then(function(){SETUPNAME=n;try{localStorage.setItem(KEY+'_myname',n)}catch(e){}INITED=true;BUSY=false;tab='home';startSession(u)});
   }).catch(function(e){BUSY=false;alert(msgErr(e))});
 }
 function doLogin(){
@@ -3781,4 +3781,4 @@ function undoRestore(){
 boot();
 </script>
 </body>
-</html>
+          </html>
