@@ -2468,7 +2468,15 @@ function loadAll(P){
     var ns=id.slice(0,i),rest=id.slice(i+1);
     if(ns==='0'){rootP[rest]=P[id]}else{(byBr[ns]=byBr[ns]||{})[rest]=P[id]}
   });
-  var r=assemble(rootP);
+  var R={};
+  Object.keys(rootP).forEach(function(id){
+    var sp=id.split('~');
+    try{
+      if(sp[0]==='k')R[sp[1]]=JSON.parse(rootP[id].j);
+      else if(sp[0]==='a'){(R[sp[1]]=R[sp[1]]||[]).push(JSON.parse(rootP[id].j))}
+    }catch(e){}
+  });
+  var r=R;
   if(r&&r.branches&&r.branches.length)BRROOT.branches=r.branches;
   ROOTDATA={};
   BRROOT.branches.forEach(function(b){ROOTDATA[b.id]=assemble(byBr[b.id]||{})});
@@ -2580,7 +2588,7 @@ function save(){
   return true;
 }
 function typing(){var a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')}
-var POLL=null;
+var POLL=null,LASTOK=0;
 function sbFetchAll(){
   if(!SB.token)return Promise.resolve();
   return sbReq('/rest/v1/parts?select=id,j,d,i',{auth:true}).then(function(rows){
@@ -2595,6 +2603,7 @@ function sbFetchAll(){
     });
     Object.keys(SYNCED).forEach(function(id){if(S[id]===undefined)chg=true});
     if(!READY){READY=true;chg=true}
+    LASTOK=Date.now();
     if(chg){SYNCED=S;loadAll(P)}
     if(chg&&!typing())render();
     PEND=false;
@@ -2602,7 +2611,11 @@ function sbFetchAll(){
 }
 function sbPollStart(){
   if(POLL)clearInterval(POLL);
-  POLL=setInterval(function(){if(!typing())sbFetchAll()},5000);
+  if(POLL)clearInterval(POLL);
+  POLL=setInterval(function(){
+    if(document.hidden)return;
+    if(!typing())sbFetchAll();
+  },2000);
 }
 function persistDemo(){try{localStorage.setItem(DEMOKEY,JSON.stringify(toParts(D)))}catch(e){}}
 function resolveMe(){
@@ -2742,6 +2755,10 @@ function forgot(){
 function syncChip(){
   if(MODE==='demo')return '<span class="tag none">🧪 تجربة</span> ';
   if(!navigator.onLine)return '<span class="tag none" style="background:#b36b00">🟠 من غير نت: بيتحفظ على الجهاز وهيترفع لوحده</span> ';
+  if(PEND)return '<span class="tag none" style="background:#b36b00">🔄 بيتحفظ...</span> ';
+  var lag=LASTOK?(Date.now()-LASTOK):999999;
+  if(lag<12000)return '<span class="tag none" style="background:#2f8f4e">🟢 مباشر — بيتحدّث لوحده</span> ';
+  return '<span class="tag none" style="background:#b36b00">🟠 بيحاول يتصل...</span> ';
   return PEND?'<span class="tag none" style="background:#b36b00">🔄 بيتحفظ...</span> ':'<span class="tag none" style="background:#2f8f4e">🟢 محفوظ أونلاين</span> ';
 }
 function modeBanner(){return MODE==='demo'?'<div class="banner noprint">🧪 <b>نسخة تجريبية</b> ببيانات وهمية. اللي بتكتبه هنا بيتحفظ على جهازك بس وما بيأثرش على بيانات الأكاديمية الحقيقية.</div>':''}
