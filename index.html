@@ -2610,7 +2610,7 @@ function resolveMe(){
   if(!CUR||!READY||!ROLE||ROLE==='none')return null;
   var em=(CUR.email||'').toLowerCase();
   var u=D.users.filter(function(x){return (x.email||'').toLowerCase()===em})[0];
-  if(!u&&ROLE==='admin'&&READY&&!BUSY&&!ADMADDED){var mn='';try{mn=localStorage.getItem(KEY+'_myname')||''}catch(e){}u={id:uid(),name:SETUPNAME||mn||(CUR.displayName)||em.split('@')[0],role:'admin',email:em,au:CUR.id||CUR.uid};ADMADDED=true;D.users.push(u);save()}
+  if(!u&&ROLE==='admin'&&READY&&!BUSY&&!ADMADDED&&ROOTDATA[BRROOT.active]){var mn='';try{mn=localStorage.getItem(KEY+'_myname')||''}catch(e){}u={id:uid(),name:SETUPNAME||mn||(CUR.displayName)||em.split('@')[0],role:'admin',email:em,au:CUR.id||CUR.uid};ADMADDED=true;ROOTUSERS.push(u);D.users=ROOTUSERS;save()}
   return u||null;
 }
 function startSession(u){
@@ -3782,4 +3782,4 @@ function undoRestore(){
 boot();
 </script>
 </body>
-  </html>
+     </html>
