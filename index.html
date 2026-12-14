@@ -2564,33 +2564,36 @@ function save(){
     return true;
   }
   var rows=ch.map(function(id){return{id:id,j:np[id].j,d:np[id].d==null?null:np[id].d,i:np[id].i==null?null:np[id].i}});
-  PEND=true;
-  function fail(part){
-    part.forEach(function(x){delete SYNCED[x.id||x]});
-    PEND=false;
-    alert('التعديل ده ما اتحفظش (مفيش صلاحية أو مشكلة في النت). هيرجع زي ما كان.');
-  }
-  for(var i=0;i<rows.length;i+=150){
-    (function(part){
-      sbReq('/rest/v1/parts',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:part})
-        .then(function(){if(i>=rows.length-150){PEND=false;if(!typing())render()}})
-        .catch(function(){fail(part)});
-    })(rows.slice(i,i+150));
-  }
-  for(var j=0;j<del.length;j+=150){
-    (function(part){
-      sbReq('/rest/v1/parts?id=in.('+part.map(encodeURIComponent).join(',')+')',{method:'DELETE',prefer:'return=minimal'})
-        .then(function(){if(j>=del.length-150&&!rows.length){PEND=false;if(!typing())render()}})
-        .catch(function(){fail(part)});
-    })(del.slice(j,j+150));
-  }
-  if(!rows.length&&!del.length)PEND=false;
+  PEND=true;cacheSave();
+  qSet(qGet().concat([{rows:rows,dels:del,ts:Date.now()}]));
+  flushQ();
   return true;
 }
 function typing(){var a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA')}
 var POLL=null,LASTOK=0;
+var QKEY=KEY+'_q',CKEY=KEY+'_cache',RKEY=KEY+'_role';
+function qGet(){try{return JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){return[]}}
+function qSet(a){try{localStorage.setItem(QKEY,JSON.stringify(a))}catch(e){}}
+function qCount(){return qGet().length}
+function cacheSave(){try{var o={};Object.keys(SYNCED).forEach(function(id){o[id]=JSON.parse(SYNCED[id])});localStorage.setItem(CKEY,JSON.stringify(o))}catch(e){}}
+function cacheLoad(){try{return JSON.parse(localStorage.getItem(CKEY)||'null')}catch(e){return null}}
+function flushQ(){
+  var q=qGet();
+  if(!q.length){PEND=false;return Promise.resolve()}
+  var it=q[0];
+  var step=it.rows&&it.rows.length?sbReq('/rest/v1/parts',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:it.rows}):Promise.resolve();
+  return step.then(function(){
+    if(!it.dels||!it.dels.length)return null;
+    return sbReq('/rest/v1/parts?id=in.('+it.dels.map(encodeURIComponent).join(',')+')',{method:'DELETE',prefer:'return=minimal'});
+  }).then(function(){
+    qSet(qGet().slice(1));
+    if(qGet().length)return flushQ();
+    PEND=false;if(!typing())render();
+  }).catch(function(){PEND=true;if(!typing())render()});
+}
 function sbFetchAll(){
   if(!SB.token)return Promise.resolve();
+  if(qCount())flushQ();
   return sbReq('/rest/v1/parts?select=id,j,d,i',{auth:true}).then(function(rows){
     var P={},S={},chg=false;
     (rows||[]).forEach(function(r){
@@ -2604,10 +2607,12 @@ function sbFetchAll(){
     Object.keys(SYNCED).forEach(function(id){if(S[id]===undefined)chg=true});
     if(!READY){READY=true;chg=true}
     LASTOK=Date.now();
-    if(chg){SYNCED=S;loadAll(P)}
+    if(chg){SYNCED=S;loadAll(P);cacheSave()}
     if(chg&&!typing())render();
     PEND=false;
-  }).catch(function(e){});
+  }).catch(function(e){
+    if(!READY){var c=cacheLoad();if(c){SYNCED={};Object.keys(c).forEach(function(id){SYNCED[id]=JSON.stringify(c[id])});loadAll(c);READY=true;render()}}
+  });
 }
 function sbPollStart(){
   if(POLL)clearInterval(POLL);
@@ -2634,11 +2639,13 @@ function startSession(u){
   CUR=u;ROLE=null;READY=false;PEND=false;SYNCED={};ROOTDATA={};BRROOT={branches:[]};ROOTUSERS=[];D=migrate(null);
   if(UNSUB){UNSUB();UNSUB=null}
   if(!u){render();return}
-  function got(r){ROLE=r;render();if(r!=='none'){sbFetchAll();sbPollStart()}}
+  function got(r){ROLE=r;try{localStorage.setItem(RKEY,r)}catch(e){}render();if(r!=='none'){sbFetchAll();sbPollStart()}}
   sbReq('/rest/v1/roles?select=role&uid=eq.'+u.id,{auth:true}).then(function(rows){
     got(rows&&rows[0]?rows[0].role:'none');
   }).catch(function(e){
     if(e&&e.status===401){sbClear();startSession(null);return}
+    var cr=null;try{cr=localStorage.getItem(RKEY)}catch(x){}
+    if(cr){ROLE=cr;render();sbFetchAll();sbPollStart();return}
     ROLE=null;render();
   });
   render();
@@ -2656,7 +2663,7 @@ function boot(){
   if(!SB.url||!SB.key){document.getElementById('app').innerHTML='<div class="card login"><h2>مشكلة في التحميل</h2><p>الصفحة مش متظبطة. كلم اللي عمل النظام.</p></div>';return}
   sbReq('/rest/v1/meta?select=id&id=eq.init',{auth:false}).then(function(rows){INITED=!!(rows&&rows.length);if(!CUR)render()}).catch(function(){INITED=true});
   startSession(sess&&SB.user?SB.user:null);
-  window.addEventListener('online',function(){sbFetchAll();if(!typing())render()});
+  window.addEventListener('online',function(){flushQ();sbFetchAll();if(!typing())render()});
   window.addEventListener('offline',function(){if(!typing())render()});
 }
 function msgErr(e){
@@ -2755,6 +2762,8 @@ function forgot(){
 function syncChip(){
   if(MODE==='demo')return '<span class="tag none">🧪 تجربة</span> ';
   if(!navigator.onLine)return '<span class="tag none" style="background:#b36b00">🟠 من غير نت: بيتحفظ على الجهاز وهيترفع لوحده</span> ';
+  var qn=qCount();
+  if(qn)return '<span class="tag none" style="background:#b36b00">🟠 '+qn+' تعديل مستني الرفع</span> ';
   if(PEND)return '<span class="tag none" style="background:#b36b00">🔄 بيتحفظ...</span> ';
   var lag=LASTOK?(Date.now()-LASTOK):999999;
   if(lag<12000)return '<span class="tag none" style="background:#2f8f4e">🟢 مباشر — بيتحدّث لوحده</span> ';
@@ -3800,6 +3809,7 @@ function undoRestore(){
   try{localStorage.removeItem(KEY+'_prerestore')}catch(e){}
   alert('رجعنا للوضع اللي كان قبل الاسترجاع ✅');
 }
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('./sw.js')}catch(e){}}
 boot();
 </script>
 </body>
