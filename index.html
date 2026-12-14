@@ -3438,13 +3438,14 @@ function unpayEmp(id){
 /* حضور وانصراف: PIN */
 function kioskCard(){
   var m=window._kmsg;
-  return '<div class="card login" style="max-width:420px;margin-top:20px"><h2>⏱️ حضور وانصراف الموظفين</h2><p class="hint">اكتب الرقم السري بتاعك واضغط حضور أو انصراف. مش محتاج تدخل على السيستم.</p><input id="kpin" type="password" inputmode="numeric" autocomplete="off" placeholder="الرقم السري (PIN)" onkeydown="if(event.key===\'Enter\')kiosk(\'in\')"><br><button class="b g" onclick="kiosk(\'in\')">✅ تسجيل حضور</button> <button class="b r" onclick="kiosk(\'out\')">🚪 تسجيل انصراف</button>'+(m?'<div class="sum" style="background:'+(m.ok?'#2f8f4e':'#b3262d')+';font-size:17px;display:block">'+esc(m.t)+'</div>':'')+'</div>';
+  return '<div class="card login" style="max-width:420px;margin-top:20px"><h2>⏱️ حضور وانصراف الموظفين</h2><p class="hint">اكتب الرقم السري بتاعك واضغط حضور أو انصراف. مش محتاج تدخل على السيستم.</p><input id="kpin" type="password" inputmode="numeric" autocomplete="off" placeholder="الرقم السري (PIN)" onkeydown="if(event.key===\'Enter\')kiosk(\'auto\')"><br><button class="b g" style="font-size:20px;padding:16px 28px" onclick="kiosk(\'auto\')">✅ سجّل حضورك / انصرافك</button>'+(m?'<div class="sum" style="background:'+(m.ok?'#2f8f4e':'#b3262d')+';font-size:17px;display:block">'+esc(m.t)+'</div>':'')+'</div>';
 }
 function kiosk(kind){
   var el=document.getElementById('kpin'),pin=(el&&el.value||'').trim(),e=pin&&D.emps.filter(function(x){return x.active!==false&&x.pinh===hash(pin)})[0];
   if(!e){window._kmsg={ok:false,t:'الرقم السري غلط'};return kdone()}
   var t=today(),now=new Date().toTimeString().slice(0,5);
   var open=D.clock.filter(function(r){return r.e===e.id&&!r.out&&r.d===t})[0];
+  if(kind==='auto')kind=open?'out':'in';
   if(kind==='in'){
     if(open){window._kmsg={ok:false,t:e.name+': انت مسجل حضور من الساعة '+t12(open.in)+' بالفعل'};return kdone()}
     D.clock.push({id:uid(),e:e.id,d:t,in:now,out:''});
@@ -3813,4 +3814,4 @@ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('./sw.js')
 boot();
 </script>
 </body>
-    </html>
+      </html>
