@@ -2529,7 +2529,15 @@ function toParts(d){
   var out={};
   Object.keys(d).forEach(function(k){
     var v=d[k];
-    if((k==='att'||k==='abs')&&v&&typeof v==='object'&&!Array.isArray(v)){Object.keys(v).forEach(function(dd){if(v[dd]&&Object.keys(v[dd]).length)out['m~'+k+'~'+cl_(dd)]={j:JSON.stringify(v[dd]),d:dd}});return}
+    if((k==='att'||k==='abs')&&v&&typeof v==='object'&&!Array.isArray(v)){
+      Object.keys(v).forEach(function(dd){
+        var day=v[dd];if(!day||typeof day!=='object')return;
+        Object.keys(day).forEach(function(pid){
+          if(day[pid]===undefined||day[pid]===null||day[pid]==='')return;
+          out['m~'+k+'~'+cl_(dd)+'~'+cl_(pid)]={j:JSON.stringify(day[pid]),d:dd};
+        });
+      });
+      return}
     if(Array.isArray(v)&&v.length&&v.every(function(o){return o&&typeof o==='object'&&(o.id||(k==='log'&&o.ts))})){
       var seen={};
       v.forEach(function(o,i){var id=cl_(o.id||('t'+String(o.ts).replace(/[^0-9]/g,'')));while(seen[id])id+='x';seen[id]=1;out['a~'+k+'~'+id]={j:JSON.stringify(o),i:k==='log'?String(o.ts):i}});
@@ -2543,7 +2551,16 @@ function assemble(P){
   Object.keys(P).forEach(function(id){var s=id.split('~');if(s[0]==='k'){try{d[s[1]]=JSON.parse(P[id].j)}catch(e){}}});
   Object.keys(P).forEach(function(id){var s=id.split('~');
     try{
-      if(s[0]==='m'){if(!d[s[1]]||Array.isArray(d[s[1]])||typeof d[s[1]]!=='object')d[s[1]]={};d[s[1]][P[id].d||s[2]]=JSON.parse(P[id].j)}
+      if(s[0]==='m'){
+        if(!d[s[1]]||Array.isArray(d[s[1]])||typeof d[s[1]]!=='object')d[s[1]]={};
+        var dd=P[id].d||s[2];
+        if(s.length>3){
+          if(!d[s[1]][dd]||typeof d[s[1]][dd]!=='object')d[s[1]][dd]={};
+          d[s[1]][dd][s[3]]=JSON.parse(P[id].j);
+        }else{
+          d[s[1]][dd]=JSON.parse(P[id].j);
+        }
+      }
       else if(s[0]==='a'){(arr[s[1]]=arr[s[1]]||[]).push({i:P[id].i,o:JSON.parse(P[id].j)})}
     }catch(e){}
   });
@@ -3814,4 +3831,4 @@ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('./sw.js')
 boot();
 </script>
 </body>
-      </html>
+    </html>
