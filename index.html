@@ -2611,9 +2611,11 @@ function flushQ(){
 function sbFetchAll(){
   if(!SB.token)return Promise.resolve();
   if(qCount())flushQ();
+  var pd={};qGet().forEach(function(it){(it.dels||[]).forEach(function(id){pd[id]=1})});
   return sbReq('/rest/v1/parts?select=id,j,d,i',{auth:true}).then(function(rows){
     var P={},S={},chg=false;
     (rows||[]).forEach(function(r){
+      if(pd[r.id])return;
       var o={j:r.j};
       if(r.d!=null)o.d=r.d;
       if(r.i!=null)o.i=r.i;
@@ -3872,4 +3874,4 @@ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('./sw.js')
 boot();
 </script>
 </body>
-</html>
+    </html>
