@@ -2432,7 +2432,7 @@ var DEMOKEY='sabaya_demo_v10';
 function cl_(s){return String(s).replace(/[\/~]/g,'_')}
 /* ===== الفروع: كل فرع بياناته لوحده في نفس النظام ===== */
 function brName(id){var b=BRROOT.branches.filter(function(x){return x.id===id})[0];return b?b.name:''}
-function brActive(){return (ME&&ME.role!=='admin'&&ME.bid)?ME.bid:(BRROOT.active||(BRROOT.branches[0]||{}).id||'')}
+function brActive(){var ls='';try{ls=localStorage.getItem(KEY+'_br')||''}catch(e){}return (ME&&ME.role!=='admin'&&ME.bid)?ME.bid:(BRROOT.active||ls||(BRROOT.branches[0]||{}).id||'')}
 function brUse(id){
   if(!ROOTDATA[id])return;
   BRROOT.active=id;D=ROOTDATA[id];
@@ -2948,7 +2948,7 @@ function attSheet(){
   if(isAdmin())h+=' <button class="b g" onclick="newSheet()">+ كشف جديد</button>'+(S?' <button class="b r" onclick="delSheet()">حذف الكشف</button>':'');
   h+='</div>';
   if(!S){return h+'<p class="hint">'+(isAdmin()?'دوس "+ كشف جديد" واختار تواريخ الحصص التمانية.':'لسه مفيش كشف للمجموعة دي. اطلب من المدير يبدأ كشف جديد.')+'</p></div>'}
-  var list=AP().filter(function(p){return p.group===g0});
+  var list=AP().filter(function(p){return p.group===g0&&!p.stopped});
   h+='<div class="row" style="margin-top:8px">المدرب المسؤول: <input value="'+esc(S.coach)+'" onchange="sheetById(\''+S.id+'\').coach=this.value;save()" placeholder="اسم المدرب"> <button class="b g noprint" onclick="printSheet()">🖨️ طباعة الكشف A4</button> <span class="hint">أيام المجموعة الأصلية: '+g.days.map(function(d){return DAYN[d]}).join(' + ')+'</span></div>';
   h+='<p class="hint">دوس على الخانة: مرة = حضر ✓ ، مرتين = غاب ✗ ، تلاتة = يتفضى. '+(isAdmin()?'تقدر تغيّر تاريخ أي حصة أو تلغيها وتحدد تعويضها.':'التواريخ بيحددها المدير.')+'</p><table><tr><th>#</th><th>اللاعب</th>';
   S.ses.forEach(function(q,i){
@@ -3018,11 +3018,11 @@ function cyc(id,sid,qi){
   save();render();
 }
 /* ---------- اللاعبين وبيانات التسجيل ---------- */
-var FIELDS=[['name','اسم اللاعب','text'],['birth','تاريخ الميلاد (مهم لاشتراك عيد الميلاد)','date'],['nid','الرقم القومي','text'],['guardian','اسم ولي الأمر','text'],['phone','تليفون ولي الأمر','text'],['medical','أمراض / حالات طبية','text'],['emName','اسم شخص للطوارئ (غير ولي الأمر لو أمكن)','text'],['emPhone','تليفون الطوارئ','text'],['injury','ملاحظة إصابة / حساسية / أدوية','text'],['group','المجموعة','group'],['fed','مسجل في اتحاد؟','yn'],['fedName','اسم الاتحاد','text'],['fedId','رقم القيد بالاتحاد','text'],['fedLevel','المستوى في الاتحاد','text'],['belt','درجة الحزام','text'],['beltTest','اختبر حزام؟','yn'],['beltNext','تاريخ اختبار الحزام الجاي','date'],['fedExp','تاريخ انتهاء القيد بالاتحاد','date'],['notes','ملاحظات','text']];
+var FIELDS=[['name','اسم اللاعب','text'],['birth','تاريخ الميلاد (مهم لاشتراك عيد الميلاد)','date'],['nid','الرقم القومي','text'],['guardian','اسم ولي الأمر','text'],['phone','تليفون ولي الأمر','text'],['medical','أمراض / حالات طبية','text'],['emName','اسم شخص للطوارئ (غير ولي الأمر لو أمكن)','text'],['emPhone','تليفون الطوارئ','text'],['injury','ملاحظة إصابة / حساسية / أدوية','text'],['group','المجموعة (اختياري — تحددها بعدين)','group'],['fed','مسجل في اتحاد؟','yn'],['fedName','اسم الاتحاد','text'],['fedId','رقم القيد بالاتحاد','text'],['fedLevel','المستوى في الاتحاد','text'],['belt','درجة الحزام','text'],['beltTest','اختبر حزام؟','yn'],['beltNext','تاريخ اختبار الحزام الجاي','date'],['fedExp','تاريخ انتهاء القيد بالاتحاد','date'],['notes','ملاحظات','text']];
 function fld(f,v){
   v=v==null?'':v;var id='f_'+f[0],h='<div><label>'+f[1]+'</label>';
   if(f[2]==='yn')h+='<select id="'+id+'"><option value="">-</option><option'+(v==='نعم'?' selected':'')+'>نعم</option><option'+(v==='لا'?' selected':'')+'>لا</option></select>';
-  else if(f[2]==='group')h+='<select id="'+id+'"><option value="">اختار</option>'+Object.keys(D.groups).map(function(n){return '<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>';
+  else if(f[2]==='group')h+='<select id="'+id+'"><option value="">بدون مجموعة</option>'+Object.keys(D.groups).map(function(n){return '<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>';
   else h+='<input id="'+id+'" type="'+f[2]+'" value="'+esc(v)+'">';
   return h+'</div>';
 }
@@ -3045,21 +3045,27 @@ function players(){
     var ph=window._tmpPhoto||(p.photo||'');
     h+='<div class="card"><h2>'+(editing==='new'?'تسجيل لاعب جديد (بيانات فقط)':'تعديل بيانات '+esc(p.name))+'</h2><div class="form">'+FIELDS.map(function(f){return fld(f,p[f[0]])}).join('')+'<div><label>صورة اللاعب (للكارت)</label>'+(ph?'<img src="'+ph+'" style="height:90px;border-radius:6px;display:block;margin:3px 0">':'')+'<button class="b y" type="button" onclick="formPhoto()">📷 '+(ph?'تغيير الصورة':'رفع صورة من اللاب توب')+'</button></div></div><p class="hint">الفلوس والاشتراكات بتتسجل من تبويب "الاشتراكات والدفع" فقط.</p><button class="b g" onclick="savePlayer()">حفظ</button> <button class="b y" onclick="editing=null;window._draft=null;window._tmpPhoto=null;render()">إلغاء</button></div>';
   }
-  var list=(window._arch?D.players.filter(function(p){return p.archived}):AP()).filter(function(p){return !q||(p.name+p.phone+p.group+p.code+(p.guardian||'')).indexOf(q)>-1});
-  h+='<div class="card"><h2>'+(window._arch?'📦 أرشيف اللاعبين':'اللاعبين ('+AP().length+')')+' <button class="b g" onclick="editing=\'new\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">+ لاعب جديد</button> <button class="b y" onclick="window._arch=!window._arch;render()">'+(window._arch?'▶ رجوع للاعبين':'📦 الأرشيف ('+(D.players.length-AP().length)+')')+'</button></h2><input placeholder="🔍 بحث بالاسم أو التليفون أو المجموعة أو رقم الكارت" value="'+esc(q)+'" oninput="window._q=this.value;var s=this.selectionStart;render();var e=document.getElementById(\'qs\');e.focus();e.setSelectionRange(s,s)" id="qs" style="width:100%"><table><tr><th></th><th>كارت</th><th>الاسم</th><th>المجموعة</th><th>ولي الأمر / تليفون</th><th>الاشتراك</th><th></th></tr>'+
-  list.map(function(p){return '<tr><td>'+(p.photo?'<img src="'+p.photo+'" style="height:42px;border-radius:5px">':'')+'</td><td><b>'+p.code+'</b></td><td>'+esc(p.name)+'</td><td>'+esc(p.group)+'</td><td>'+esc(p.guardian)+'<br>'+esc(p.phone)+'</td><td>'+tag(p)+'</td><td><button class="b g" onclick="openProf(\''+p.id+'\')">📄 ملف</button>'+waBtn(p)+'<button class="b y" onclick="editing=\''+p.id+'\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">بيانات / تعديل</button>'+(isAdmin()?(p.archived?'<button class="b g" onclick="archPlayer(\''+p.id+'\',false)">استرجاع</button><button class="b r" onclick="delPlayer(\''+p.id+'\')">حذف نهائي</button>':'<button class="b r" onclick="archPlayer(\''+p.id+'\',true)">📦 أرشفة</button>'):'')+'</td></tr>'}).join('')+'</table></div>';
+  var pf=window._pf||'all';
+  var base=window._arch?D.players.filter(function(p){return p.archived}):AP();
+  var list=base.filter(function(p){
+    if(pf==='active'&&p.stopped)return false;
+    if(pf==='stopped'&&!p.stopped)return false;
+    return !q||(p.name+p.phone+p.group+p.code+(p.guardian||'')).indexOf(q)>-1;
+  });
+  h+='<div class="card"><h2>'+(window._arch?'📦 أرشيف اللاعبين':'اللاعبين ('+AP().length+')')+' <button class="b g" onclick="editing=\'new\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">+ لاعب جديد</button> <button class="b y" onclick="window._arch=!window._arch;render()">'+(window._arch?'▶ رجوع للاعبين':'📦 الأرشيف ('+(D.players.length-AP().length)+')')+'</button>'+(window._arch?'':'<div class="row" style="margin-top:8px">'+[['all','الكل ('+AP().length+')'],['active','نشطين ('+AP().filter(function(p){return !p.stopped}).length+')'],['stopped','مش بيجوا ('+AP().filter(function(p){return p.stopped}).length+')']].map(function(f){return '<button class="b '+(pf===f[0]?'g':'')+'" onclick="window._pf=\''+f[0]+'\';render()">'+f[1]+'</button>'}).join(' ')+'</div>')+'</h2><input placeholder="🔍 بحث بالاسم أو التليفون أو المجموعة أو رقم الكارت" value="'+esc(q)+'" oninput="window._q=this.value;var s=this.selectionStart;render();var e=document.getElementById(\'qs\');e.focus();e.setSelectionRange(s,s)" id="qs" style="width:100%"><table><tr><th></th><th>كارت</th><th>الاسم</th><th>المجموعة</th><th>ولي الأمر / تليفون</th><th>الاشتراك</th><th></th></tr>'+
+  list.map(function(p){return '<tr><td>'+(p.photo?'<img src="'+p.photo+'" style="height:42px;border-radius:5px">':'')+'</td><td><b>'+p.code+'</b></td><td>'+esc(p.name)+(p.stopped?' <span class="tag bad">مش بيجي</span>':'')+'</td><td>'+esc(p.group)+'</td><td>'+esc(p.guardian)+'<br>'+esc(p.phone)+'</td><td>'+tag(p)+'</td><td><button class="b g" onclick="openProf(\''+p.id+'\')">📄 ملف</button>'+waBtn(p)+'<button class="b y" onclick="editing=\''+p.id+'\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">بيانات / تعديل</button>'+(isAdmin()?(p.stopped?'<button class="b g" onclick="setStopped(\''+p.id+'\',false)">↩️ رجّعه نشط</button>':'<button class="b y" onclick="setStopped(\''+p.id+'\',true)">🚫 مش بيجي</button>')+(p.archived?'<button class="b g" onclick="archPlayer(\''+p.id+'\',false)">استرجاع</button><button class="b r" onclick="delPlayer(\''+p.id+'\')">حذف نهائي</button>':'<button class="b r" onclick="archPlayer(\''+p.id+'\',true)">📦 أرشفة</button>'):'')+'</td></tr>'}).join('')+'</table></div>';
   return h;
 }
 function savePlayer(){
   var o={};FIELDS.forEach(function(f){var e=document.getElementById('f_'+f[0]);if(e)o[f[0]]=e.value.trim()});
   if(!o.name){alert('اكتب اسم اللاعب');return}
-  if(!o.group){alert('اختار المجموعة (ضيف مجموعة من تبويب المجموعات لو مفيش)');return}
   if(!o.birth&&!confirm('تاريخ الميلاد فاضي. محتاجينه عشان الاشتراك المجاني في عيد الميلاد. تحفظ من غيره؟'))return;
   if(window._tmpPhoto)o.photo=window._tmpPhoto;
   if(editing==='new'){D.players.push(Object.assign({id:uid(),code:nextCode(),subStart:'',created:today()},o));var _np=D.players[D.players.length-1];if(_np.belt)_np.beltHist=[{d:today(),belt:_np.belt}];if(window._trialId){var _t=D.trials.filter(function(y){return y.id===window._trialId})[0];if(_t){_t.status='joined';_t.pid=_np.id;_t.joined=today()}window._trialId=null}logA('تسجيل لاعب جديد: '+o.name)}
   else{var _p0=P(editing);if(o.belt&&o.belt!==_p0.belt)_p0.beltHist=(_p0.beltHist||[]).concat([{d:today(),belt:o.belt}]);Object.assign(_p0,o);logA('تعديل بيانات لاعب: '+o.name)}
   editing=null;window._draft=null;window._tmpPhoto=null;save();render();
 }
+function setStopped(id,v){var p=P(id);if(!p)return;p.stopped=!!v;logA((v?'تحويل لاعب لمش بيجي: ':'إرجاع لاعب نشط: ')+p.name);save();render()}
 function delPlayer(id){var p=P(id);if(!confirm('حذف '+p.name+' نهائيا مع سجل حضوره ودفعه؟')||!confirm('تأكيد أخير: الحذف النهائي مش بيتراجع عنه. الأفضل تسيب اللاعب في الأرشيف. تحذف فعلا؟'))return;
   logA('حذف لاعب: '+p.name);
   D.players=D.players.filter(function(x){return x.id!==id});D.pays=D.pays.filter(function(x){return x.pid!==id});
@@ -3831,4 +3837,4 @@ if('serviceWorker' in navigator){try{navigator.serviceWorker.register('./sw.js')
 boot();
 </script>
 </body>
-    </html>
+  </html>
