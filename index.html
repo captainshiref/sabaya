@@ -2425,7 +2425,7 @@ function sbSessionUser(d){
   return u;
 }
 var MODE=FBCFG?'cloud':'demo';
-var BRROOT={branches:[]},ROOTDATA={},ROOTUSERS=[];
+var BRROOT={branches:[]},ROOTDATA={},ROOTUSERS=[],ADMADDED=false;
 var D=migrate(null),tab='home',ME=null,editing=null;
 var SYNCED={},READY=false,DB=null,AUTH=null,CUR=null,ROLE=null,PEND=false,INITED=null,SETUPNAME='',UNSUB=null,BUSY=false;
 var DEMOKEY='sabaya_demo_v10';
@@ -2610,7 +2610,7 @@ function resolveMe(){
   if(!CUR||!READY||!ROLE||ROLE==='none')return null;
   var em=(CUR.email||'').toLowerCase();
   var u=D.users.filter(function(x){return (x.email||'').toLowerCase()===em})[0];
-  if(!u&&ROLE==='admin'&&READY&&!BUSY){var mn='';try{mn=localStorage.getItem(KEY+'_myname')||''}catch(e){}u={id:uid(),name:SETUPNAME||mn||(CUR.displayName)||em.split('@')[0],role:'admin',email:em,au:CUR.id||CUR.uid};D.users.push(u);save()}
+  if(!u&&ROLE==='admin'&&READY&&!BUSY&&!ADMADDED){var mn='';try{mn=localStorage.getItem(KEY+'_myname')||''}catch(e){}u={id:uid(),name:SETUPNAME||mn||(CUR.displayName)||em.split('@')[0],role:'admin',email:em,au:CUR.id||CUR.uid};ADMADDED=true;D.users.push(u);save()}
   return u||null;
 }
 function startSession(u){
@@ -3216,7 +3216,7 @@ function mkAccount(email,pw){
   return sbSignUp(email,pw).then(function(d){var u=sbSessionUser(d);if(!u)throw new Error('create failed');return u.id});
 }
 function users(){
-  return '<div class="card"><h2>المستخدمين</h2><table><tr><th>الاسم</th><th>الإيميل</th><th>الدور</th><th>الفرع</th><th>يسجل دفع؟</th><th></th></tr>'+D.users.map(function(u){return '<tr><td>'+esc(u.name)+'</td><td>'+(u.email?esc(u.email):'<span class="hint">مش مربوط بإيميل</span>')+'</td><td>'+(u.role==='admin'?'مدير':'موظف')+'</td><td>'+(u.role==='admin'?'كل الفروع':esc(brName(u.bid)||'—'))+'</td><td>'+(u.role==='admin'?'-':'<input type="checkbox" '+(u.canPay?'checked':'')+' onchange="setPay(\''+u.id+'\',this.checked)">')+'</td><td>'+(u.email?(MODE==='cloud'?'<button class="b y" onclick="resetPw(\''+u.id+'\')">إرسال لينك تغيير الباسورد</button>':''):'<button class="b g" onclick="linkUser(\''+u.id+'\')">ربط بإيميل</button>')+(u.role==='admin'||u.id===(ME&&ME.id)?'':'<button class="b r" onclick="delUser(\''+u.id+'\')">حذف</button>')+'</td></tr>'}).join('')+'</table></div>'+
+  return '<div class="card"><h2>المستخدمين</h2><table><tr><th>الاسم</th><th>الإيميل</th><th>الدور</th><th>الفرع</th><th>يسجل دفع؟</th><th></th></tr>'+D.users.map(function(u){return '<tr><td><input value="'+esc(u.name)+'" style="width:130px" onchange="renameUser(\''+u.id+'\',this.value)"></td><td>'+(u.email?esc(u.email):'<span class="hint">مش مربوط بإيميل</span>')+'</td><td>'+(u.role==='admin'?'مدير':'موظف')+'</td><td>'+(u.role==='admin'?'كل الفروع':esc(brName(u.bid)||'—'))+'</td><td>'+(u.role==='admin'?'-':'<input type="checkbox" '+(u.canPay?'checked':'')+' onchange="setPay(\''+u.id+'\',this.checked)">')+'</td><td>'+(u.email?(MODE==='cloud'?'<button class="b y" onclick="resetPw(\''+u.id+'\')">إرسال لينك تغيير الباسورد</button>':''):'<button class="b g" onclick="linkUser(\''+u.id+'\')">ربط بإيميل</button>')+(u.role==='admin'||u.id===(ME&&ME.id)?'':'<button class="b r" onclick="delUser(\''+u.id+'\')">حذف</button>')+'</td></tr>'}).join('')+'</table></div>'+
   '<div class="card"><h2>إضافة موظف</h2><div class="row"><input id="un" placeholder="اسم الموظف"><input id="ue" type="email" placeholder="إيميل الموظف"><input id="up" type="text" placeholder="باسورد مؤقت (6 على الأقل)"><select id="ub">'+BRROOT.branches.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>'}).join('')+'</select><label><input type="checkbox" id="uc"> يسجل دفع اشتراكات</label><button class="b g" onclick="addUser()">إضافة</button></div><p class="hint">الموظف بيدخل بالإيميل والباسورد من أي موبايل أو لاب توب. اديله الباسورد المؤقت وهو يقدر يغيره من "نسيت الباسورد". الموظف بيشوف فرعه بس: اللاعبين، السكان، كشف الحضور، الكروت، اليومية، الملاحظات، المنتجات، ملف اللاعب، السوشيال ميديا (والدفع لو سمحت له). ما بيشوفش تقرير الشهر ولا الخزنة ولا المصروفات ولا الإعدادات ولا المرتبات ولا سجل النشاط ولا النسخ الاحتياطية.</p></div>'+
   '<div class="card"><h2>المشرفين (اللي بيوافقوا على السحب من الخزنة)</h2><div class="row">'+D.supervisors.map(function(n,i){return '<span class="tag none" style="padding:6px 12px">'+esc(n)+' <a href="#" style="color:#fff" onclick="delSup('+i+');return false">✕</a></span>'}).join(' ')+'</div><div class="row"><input id="sn" placeholder="اسم مشرف (مثال: كابتن منى)"><button class="b g" onclick="addSup()">إضافة</button></div><p class="hint">أسماء المدربين المسؤولين عن المجموعات بتظهر تلقائي كمان في اختيار المشرف.</p></div>'+
   '<div class="card"><h2>🔐 عن الحماية</h2><p>البيانات محفوظة في حساب جوجل بتاع الأكاديمية، ومحدش يقدر يفتحها غير بإيميل وباسورد مسموح له. الموظف مش بيقدر يغير المستخدمين ولا الإعدادات ولا المرتبات. لكن شاشات الفلوس بتتخبى عن الموظف من البرنامج نفسه، فادي حساب موظف بس للناس اللي واثق فيهم. لو موظف مشي: احذفه من هنا وحسابه بيتقفل فورا.</p></div>';
@@ -3241,6 +3241,7 @@ function linkUser(id){
   }).catch(function(e){alert(msgErr(e))});
 }
 function resetPw(id){var u=D.users.filter(function(x){return x.id===id})[0];if(!u||!u.email)return;sbReq('/auth/v1/recover',{method:'POST',auth:false,body:{email:u.email}}).then(function(){alert('اتبعت لينك تغيير الباسورد على '+u.email)}).catch(function(e){alert(msgErr(e))})}
+function renameUser(id,v){v=(v||'').trim();var u=D.users.filter(function(x){return x.id===id})[0];if(!u||!v)return;u.name=v;logA('تعديل اسم مستخدم: '+v);save();render()}
 function setPay(id,v){D.users.filter(function(u){return u.id===id})[0].canPay=v;save()}
 function delUser(id){
   var u=D.users.filter(function(x){return x.id===id})[0];if(!u||!confirm('حذف '+u.name+'؟ حسابه هيتقفل.'))return;
@@ -3781,4 +3782,4 @@ function undoRestore(){
 boot();
 </script>
 </body>
-          </html>
+  </html>
