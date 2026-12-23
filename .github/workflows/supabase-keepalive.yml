@@ -1,0 +1,37 @@
+name: Supabase keep-alive
+
+# Keeps the Supabase free-plan project (ref nnjmvipsrvbtrrodzewk, "Sabaya Academy")
+# from being auto-paused for inactivity. One tiny real database query per day.
+
+on:
+  schedule:
+    # 07:00 UTC = 09:00 Cairo (EET, UTC+2). During Egypt's summer time it runs at 10:00 local.
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase REST API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Query one row from the meta table
+        env:
+          SUPABASE_URL: "https://nnjmvipsrvbtrrodzewk.supabase.co"
+          SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5uam12aXBzcnZidHJyb2R6ZXdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTk3NjQsImV4cCI6MjExMjc3NTc2NH0.b1KaI31mkU4ZgN7c2mmL7nd0j9NY3198ztsWn558AjA"
+        run: |
+          set -uo pipefail
+          code=$(curl -sS -o "$RUNNER_TEMP/resp.json" -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/meta?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Accept: application/json" || echo "000")
+          echo "Supabase HTTP status: $code"
+          echo "Response body: $(head -c 300 "$RUNNER_TEMP/resp.json" 2>/dev/null)"
+          if [ "$code" != "200" ]; then
+            echo "::error::Keep-alive query did not reach the database (HTTP $code)"
+            exit 1
+          fi
+          echo "Database reached OK."
