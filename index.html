@@ -1874,6 +1874,7 @@ var LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAL8AAADICAMAAACOE8BNAAAC
 var BRAND='أكاديمية صبايا الرياضية – Team SA';var BRAND0=BRAND;
 var KEY='sabaya_academy_v1';
 var DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var LEVELS=['N','C','B','A'];
 var BDAY='اشتراك مجاني (عيد ميلاد)';var SESSION_TYPES=['اشتراك 8 حصص',BDAY,'دفعة متبقية','حصة تجريبية','أخرى'];
 var FBCFG={url:"https://nnjmvipsrvbtrrodzewk.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5uam12aXBzcnZidHJyb2R6ZXdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxOTk3NjQsImV4cCI6MjExMjc3NTc2NH0.b1KaI31mkU4ZgN7c2mmL7nd0j9NY3198ztsWn558AjA"};   
 var SB={url:'',key:'',token:'',refresh:'',user:null};
@@ -2370,7 +2371,7 @@ function can(t){
   if(t==='log')return false;
   if(t==='subs')return !!ME.canPay;
   if(D.hide&&D.hide[t])return false;
-  return ['home','scan','att','players','groups','guide','cards','daily','social','notes','prod','profile','trials','events'].indexOf(t)>-1;
+  return ['home','scan','att','players','levels','groups','guide','cards','daily','social','notes','prod','profile','trials','events'].indexOf(t)>-1;
 }
 function render(){
   var y=window.scrollY;BRAND=(D.settings&&D.settings.brand)||BRAND0;document.title=BRAND;
@@ -2391,10 +2392,10 @@ function render(){
       bbar.innerHTML='<span style="color:#fff;font-size:13px">الفرع: <b>'+esc(brName(BRROOT.active))+'</b></span>';
     }
   }
-  var T=[['home','الرئيسية'],['scan','🔍 سكان الكارت'],['att','📋 كشف الحضور'],['players','اللاعبين'],['subs','الاشتراكات والدفع'],['daily','📒 اليومية'],['fin','💰 الخزنة / اليومية'],['groups','المجموعات'],['guide','🗺️ دليل المكان'],['cards','🪪 الكروت'],['social','📱 السوشيال ميديا'],['notes','📝 الملاحظات'],['trials','🎯 الحصص التجريبية'],['events','🏆 البطولات والاتحاد'],['exps','💸 المصروفات'],['prod','🛍️ المنتجات والمبيعات'],['report','📊 تقرير الشهر'],['settings','⚙️ الإعدادات'],['payroll','💵 المرتبات والأجور'],['attemp','⏱️ حضور الموظفين'],['log','🕵️ سجل النشاط'],['users','المستخدمين'],['branches','🏬 الفروع'],['data','🧹 إدارة البيانات'],['backup','نسخة احتياطية']].filter(function(t){return can(t[0])});
+  var T=[['home','الرئيسية'],['scan','🔍 سكان الكارت'],['att','📋 كشف الحضور'],['players','اللاعبين'],['levels','🥋 المستويات'],['subs','الاشتراكات والدفع'],['daily','📒 اليومية'],['fin','💰 الخزنة / اليومية'],['groups','المجموعات'],['guide','🗺️ دليل المكان'],['cards','🪪 الكروت'],['social','📱 السوشيال ميديا'],['notes','📝 الملاحظات'],['trials','🎯 الحصص التجريبية'],['events','🏆 البطولات والاتحاد'],['exps','💸 المصروفات'],['prod','🛍️ المنتجات والمبيعات'],['report','📊 تقرير الشهر'],['settings','⚙️ الإعدادات'],['payroll','💵 المرتبات والأجور'],['attemp','⏱️ حضور الموظفين'],['log','🕵️ سجل النشاط'],['users','المستخدمين'],['branches','🏬 الفروع'],['data','🧹 إدارة البيانات'],['backup','نسخة احتياطية']].filter(function(t){return can(t[0])});
   if(!can(tab))tab='home';
   document.getElementById('nav').innerHTML=T.map(function(t){return '<button class="'+(tab===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
-  var pg=({home:home,scan:scan,att:attSheet,players:players,subs:subs,daily:daily,fin:fin,groups:groups,guide:guide,cards:cards,social:social,notes:notes,prod:prod,report:report,settings:settingsTab,payroll:payroll,attemp:attEmp,trials:trials,events:events,exps:expsTab,profile:profile,log:logTab,users:users,branches:branchesTab,backup:backup,data:dataTab})[tab]();
+  var pg=({home:home,scan:scan,att:attSheet,players:players,levels:levelsTab,subs:subs,daily:daily,fin:fin,groups:groups,guide:guide,cards:cards,social:social,notes:notes,prod:prod,report:report,settings:settingsTab,payroll:payroll,attemp:attEmp,trials:trials,events:events,exps:expsTab,profile:profile,log:logTab,users:users,branches:branchesTab,backup:backup,data:dataTab})[tab]();
   document.getElementById('app').innerHTML=modeBanner()+bannerHtml()+pg+receiptOverlay();
   document.body.classList.toggle('rp',!!window._rcpt);
   window.scrollTo(0,y);
@@ -2536,10 +2537,11 @@ function cyc(id,sid,qi,btn){
     if(c)c.innerHTML='<b>'+tr.querySelectorAll('.cell.p').length+'</b>';
   }
 }
-var FIELDS=[['name','اسم اللاعب','text'],['birth','تاريخ الميلاد (مهم لاشتراك عيد الميلاد)','date'],['nid','الرقم القومي','text'],['guardian','اسم ولي الأمر','text'],['phone','تليفون ولي الأمر','text'],['medical','أمراض / حالات طبية','text'],['emName','اسم شخص للطوارئ (غير ولي الأمر لو أمكن)','text'],['emPhone','تليفون الطوارئ','text'],['injury','ملاحظة إصابة / حساسية / أدوية','text'],['group','المجموعة (اختياري — تحددها بعدين)','group'],['fed','مسجل في اتحاد؟','yn'],['fedName','اسم الاتحاد','text'],['fedId','رقم القيد بالاتحاد','text'],['fedLevel','المستوى في الاتحاد','text'],['belt','درجة الحزام','text'],['beltTest','اختبر حزام؟','yn'],['beltNext','تاريخ اختبار الحزام الجاي','date'],['fedExp','تاريخ انتهاء القيد بالاتحاد','date'],['notes','ملاحظات','text']];
+var FIELDS=[['name','اسم اللاعب','text'],['birth','تاريخ الميلاد (مهم لاشتراك عيد الميلاد)','date'],['nid','الرقم القومي','text'],['guardian','اسم ولي الأمر','text'],['phone','تليفون ولي الأمر','text'],['medical','أمراض / حالات طبية','text'],['emName','اسم شخص للطوارئ (غير ولي الأمر لو أمكن)','text'],['emPhone','تليفون الطوارئ','text'],['injury','ملاحظة إصابة / حساسية / أدوية','text'],['group','المجموعة (اختياري — تحددها بعدين)','group'],['level','المستوى (N / C / B / A)','level'],['fed','مسجل في اتحاد؟','yn'],['fedName','اسم الاتحاد','text'],['fedId','رقم القيد بالاتحاد','text'],['fedLevel','المستوى في الاتحاد','text'],['belt','درجة الحزام','text'],['beltTest','اختبر حزام؟','yn'],['beltNext','تاريخ اختبار الحزام الجاي','date'],['fedExp','تاريخ انتهاء القيد بالاتحاد','date'],['notes','ملاحظات','text']];
 function fld(f,v){
   v=v==null?'':v;var id='f_'+f[0],h='<div><label>'+f[1]+'</label>';
   if(f[2]==='yn')h+='<select id="'+id+'"><option value="">-</option><option'+(v==='نعم'?' selected':'')+'>نعم</option><option'+(v==='لا'?' selected':'')+'>لا</option></select>';
+  else if(f[2]==='level')h+='<select id="'+id+'"><option value="">مش محدد</option>'+LEVELS.map(function(l){return '<option'+(l===v?' selected':'')+'>'+l+'</option>'}).join('')+'</select>';
   else if(f[2]==='group')h+='<select id="'+id+'"><option value="">بدون مجموعة</option>'+Object.keys(D.groups).map(function(n){return '<option'+(n===v?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>';
   else h+='<input id="'+id+'" type="'+f[2]+'" value="'+esc(v)+'">';
   return h+'</div>';
@@ -2564,14 +2566,18 @@ function players(){
     h+='<div class="card"><h2>'+(editing==='new'?'تسجيل لاعب جديد (بيانات فقط)':'تعديل بيانات '+esc(p.name))+'</h2><div class="form">'+FIELDS.map(function(f){return fld(f,p[f[0]])}).join('')+'<div><label>صورة اللاعب (للكارت)</label>'+(ph?'<img src="'+ph+'" style="height:90px;border-radius:6px;display:block;margin:3px 0">':'')+'<button class="b y" type="button" onclick="formPhoto()">📷 '+(ph?'تغيير الصورة':'رفع صورة من اللاب توب')+'</button></div></div><p class="hint">الفلوس والاشتراكات بتتسجل من تبويب "الاشتراكات والدفع" فقط.</p><button class="b g" onclick="savePlayer()">حفظ</button> <button class="b y" onclick="editing=null;window._draft=null;window._tmpPhoto=null;render()">إلغاء</button></div>';
   }
   var pf=window._pf||'all';
+  var pg=window._pg||'';
+  var gitems=[['','كل المجموعات ('+AP().length+')']];
+  Object.keys(D.groups).forEach(function(g){gitems.push([g,g+' ('+AP().filter(function(p){return p.group===g}).length+')'])});
   var base=window._arch?D.players.filter(function(p){return p.archived}):AP();
   var list=base.filter(function(p){
     if(pf==='active'&&p.stopped)return false;
     if(pf==='stopped'&&!p.stopped)return false;
+    if(pg&&p.group!==pg)return false;
     return !q||(p.name+p.phone+p.group+p.code+(p.guardian||'')).indexOf(q)>-1;
   });
-  h+='<div class="card"><h2>'+(window._arch?'📦 أرشيف اللاعبين':'اللاعبين ('+AP().length+')')+' <button class="b g" onclick="editing=\'new\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">+ لاعب جديد</button> <button class="b y" onclick="window._arch=!window._arch;render()">'+(window._arch?'▶ رجوع للاعبين':'📦 الأرشيف ('+(D.players.length-AP().length)+')')+'</button>'+(window._arch?'':'<div class="row" style="margin-top:8px">'+[['all','الكل ('+AP().length+')'],['active','نشطين ('+AP().filter(function(p){return !p.stopped}).length+')'],['stopped','مش بيجوا ('+AP().filter(function(p){return p.stopped}).length+')']].map(function(f){return '<button class="b '+(pf===f[0]?'g':'')+'" onclick="window._pf=\''+f[0]+'\';render()">'+f[1]+'</button>'}).join(' ')+'</div>')+'</h2><input placeholder="🔍 بحث بالاسم أو التليفون أو المجموعة أو رقم الكارت" value="'+esc(q)+'" oninput="window._q=this.value;var s=this.selectionStart;render();var e=document.getElementById(\'qs\');e.focus();e.setSelectionRange(s,s)" id="qs" style="width:100%"><table><tr><th></th><th>كارت</th><th>الاسم</th><th>المجموعة</th><th>ولي الأمر / تليفون</th><th>الاشتراك</th><th></th></tr>'+
-  list.map(function(p){return '<tr><td>'+(p.photo?'<img src="'+p.photo+'" style="height:42px;border-radius:5px">':'')+'</td><td><b>'+p.code+'</b></td><td>'+esc(p.name)+(p.stopped?' <span class="tag bad">مش بيجي</span>':'')+'</td><td>'+esc(p.group)+'</td><td>'+esc(p.guardian)+'<br>'+esc(p.phone)+'</td><td>'+tag(p)+'</td><td><button class="b g" onclick="openProf(\''+p.id+'\')">📄 ملف</button>'+waBtn(p)+'<button class="b y" onclick="editing=\''+p.id+'\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">بيانات / تعديل</button>'+(isAdmin()?(p.stopped?'<button class="b g" onclick="setStopped(\''+p.id+'\',false)">↩️ رجّعه نشط</button>':'<button class="b y" onclick="setStopped(\''+p.id+'\',true)">🚫 مش بيجي</button>')+(p.archived?'<button class="b g" onclick="archPlayer(\''+p.id+'\',false)">استرجاع</button><button class="b r" onclick="delPlayer(\''+p.id+'\')">حذف نهائي</button>':'<button class="b r" onclick="archPlayer(\''+p.id+'\',true)">📦 أرشفة</button>'):'')+'</td></tr>'}).join('')+'</table></div>';
+  h+='<div class="card"><h2>'+(window._arch?'📦 أرشيف اللاعبين':'اللاعبين ('+AP().length+')')+' <button class="b g" onclick="editing=\'new\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">+ لاعب جديد</button> <button class="b y" onclick="window._arch=!window._arch;render()">'+(window._arch?'▶ رجوع للاعبين':'📦 الأرشيف ('+(D.players.length-AP().length)+')')+'</button>'+(window._arch?'':'<div class="row" style="margin-top:8px">'+[['all','الكل ('+AP().length+')'],['active','نشطين ('+AP().filter(function(p){return !p.stopped}).length+')'],['stopped','مش بيجوا ('+AP().filter(function(p){return p.stopped}).length+')']].map(function(f){return '<button class="b '+(pf===f[0]?'g':'')+'" onclick="window._pf=\''+f[0]+'\';render()">'+f[1]+'</button>'}).join(' ')+'</div>')+'<div class="row" style="margin-top:6px"><span class="hint">المجموعة:</span>'+filterBar(pg,gitems,'setPlayerGroup')+'</div></h2><input placeholder="🔍 بحث بالاسم أو التليفون أو المجموعة أو رقم الكارت" value="'+esc(q)+'" oninput="window._q=this.value;var s=this.selectionStart;render();var e=document.getElementById(\'qs\');e.focus();e.setSelectionRange(s,s)" id="qs" style="width:100%"><table><tr><th></th><th>كارت</th><th>الاسم</th><th>المجموعة</th><th>ولي الأمر / تليفون</th><th>الاشتراك</th><th>آخر حصة / الانتهاء</th><th></th></tr>'+
+  list.map(function(p){return '<tr><td>'+(p.photo?'<img src="'+p.photo+'" style="height:42px;border-radius:5px">':'')+'</td><td><b>'+p.code+'</b></td><td>'+esc(p.name)+(p.stopped?' <span class="tag bad">مش بيجي</span>':'')+'</td><td>'+esc(p.group)+'</td><td>'+esc(p.guardian)+'<br>'+esc(p.phone)+'</td><td>'+tag(p)+'</td><td>'+esc(status(p).exp||'—')+'</td><td><button class="b g" onclick="openProf(\''+p.id+'\')">📄 ملف</button>'+waBtn(p)+'<button class="b y" onclick="editing=\''+p.id+'\';window._draft=null;window._tmpPhoto=null;window.scrollTo(0,0);render()">بيانات / تعديل</button>'+(isAdmin()?(p.stopped?'<button class="b g" onclick="setStopped(\''+p.id+'\',false)">↩️ رجّعه نشط</button>':'<button class="b y" onclick="setStopped(\''+p.id+'\',true)">🚫 مش بيجي</button>')+(p.archived?'<button class="b g" onclick="archPlayer(\''+p.id+'\',false)">استرجاع</button><button class="b r" onclick="delPlayer(\''+p.id+'\')">حذف نهائي</button>':'<button class="b r" onclick="archPlayer(\''+p.id+'\',true)">📦 أرشفة</button>'):'')+'</td></tr>'}).join('')+'</table></div>';
   return h;
 }
 function savePlayer(){
@@ -2579,8 +2585,8 @@ function savePlayer(){
   if(!o.name){alert('اكتب اسم اللاعب');return}
   if(!o.birth&&!confirm('تاريخ الميلاد فاضي. محتاجينه عشان الاشتراك المجاني في عيد الميلاد. تحفظ من غيره؟'))return;
   if(window._tmpPhoto)o.photo=window._tmpPhoto;
-  if(editing==='new'){D.players.push(Object.assign({id:uid(),code:nextCode(),subStart:'',created:today()},o));var _np=D.players[D.players.length-1];if(_np.belt)_np.beltHist=[{d:today(),belt:_np.belt}];if(window._trialId){var _t=D.trials.filter(function(y){return y.id===window._trialId})[0];if(_t){_t.status='joined';_t.pid=_np.id;_t.joined=today()}window._trialId=null}logA('تسجيل لاعب جديد: '+o.name)}
-  else{var _p0=P(editing);if(o.belt&&o.belt!==_p0.belt)_p0.beltHist=(_p0.beltHist||[]).concat([{d:today(),belt:o.belt}]);Object.assign(_p0,o);logA('تعديل بيانات لاعب: '+o.name)}
+  if(editing==='new'){D.players.push(Object.assign({id:uid(),code:nextCode(),subStart:'',created:today()},o));var _np=D.players[D.players.length-1];if(_np.belt)_np.beltHist=[{d:today(),belt:_np.belt}];if(_np.level){_np.levelSince=today();_np.levelHist=[]}if(window._trialId){var _t=D.trials.filter(function(y){return y.id===window._trialId})[0];if(_t){_t.status='joined';_t.pid=_np.id;_t.joined=today()}window._trialId=null}logA('تسجيل لاعب جديد: '+o.name)}
+  else{var _p0=P(editing);if(o.belt&&o.belt!==_p0.belt)_p0.beltHist=(_p0.beltHist||[]).concat([{d:today(),belt:o.belt}]);var _lv=(o.level||'');if(_lv!==(_p0.level||'')){if(_p0.level)_p0.levelHist=(_p0.levelHist||[]).concat([{d:_p0.levelSince||'',lvl:_p0.level}]);_p0.levelSince=_lv?today():''}Object.assign(_p0,o);logA('تعديل بيانات لاعب: '+o.name)}
   editing=null;window._draft=null;window._tmpPhoto=null;save();render();
 }
 function setStopped(id,v){var p=P(id);if(!p)return;p.stopped=!!v;logA((v?'تحويل لاعب لمش بيجي: ':'إرجاع لاعب نشط: ')+p.name);save();render()}
@@ -2662,11 +2668,83 @@ function guide(){
   h+='<p class="hint">الأيام والمدرب بيتعبّوا لوحدهم من بيانات المجموعات. لو غيّرت أيام مجموعة بعد كده، اضغط «تحديث أيام المجموعات». الكلام اللي بتكتبه إنت في الوقت والمكان ما بيتغيّرش لوحده.</p>';
   return h+'</div>'+guideSheet();
 }
+function nextLevel(l){var i=LEVELS.indexOf(l);return (i>-1&&i<LEVELS.length-1)?LEVELS[i+1]:''}
+function daysAtLevel(p){if(!p.levelSince)return '—';return Math.max(0,diff(today(),p.levelSince))}
+function setLevel(id,lvl){
+  var p=P(id);if(!p||!lvl||p.level===lvl)return;
+  if(p.level)p.levelHist=(p.levelHist||[]).concat([{d:p.levelSince||'',lvl:p.level}]);
+  p.level=lvl;p.levelSince=today();
+  logA('تغيير مستوى '+p.name+' لـ '+lvl);save();render();
+}
+function levelCard(p){
+  var h='<div class="card" style="border-right:5px solid #2a9fd0"><h2>🥋 المستوى</h2><div class="row">المستوى الحالي: <b style="font-size:22px;margin:0 6px">'+esc(p.level||'—')+'</b>'+(p.levelSince?'<span class="hint">من '+esc(p.levelSince)+' ('+daysAtLevel(p)+' يوم)</span>':'<span class="hint">لسه محددش</span>')+'</div>';
+  if(isAdmin())h+='<div class="row" style="margin-top:8px">'+LEVELS.map(function(l){return '<button class="b '+(p.level===l?'g':'')+'" onclick="setLevel(\''+p.id+'\',\''+l+'\')">'+l+'</button>'}).join(' ')+' <span class="hint">دوس على المستوى الجديد، والقديم بيتحفظ بتاريخه</span></div>';
+  var hist=(p.levelHist||[]).slice().reverse();
+  if(hist.length)h+='<div class="hint" style="margin-top:8px">اللي قبل كده: '+hist.map(function(x){return esc(x.lvl)+(x.d?' ('+esc(x.d)+')':'')}).join(' ← ')+'</div>';
+  return h+'</div>';
+}
+function levelsTab(){
+  var all=AP(),out='';
+  var none=all.filter(function(p){return LEVELS.indexOf(p.level)<0});
+  out+='<div class="card"><h2>🥋 المستويات ('+all.length+' لاعب)</h2><div class="row">'+LEVELS.map(function(l){return '<span class="tag '+(l==='A'?'ok':l==='B'?'warn':'none')+'" style="margin-left:4px">'+l+': '+all.filter(function(p){return p.level===l}).length+'</span>'}).join(' ')+(none.length?' <span class="tag none">مش محدد: '+none.length+'</span>':'')+'</div><p class="hint">المستويات من الأقل للأعلى: N ثم C ثم B ثم A. جوه كل مستوى الترتيب بالأطول في المستوى، وأول 3 عليهم علامة «مرشح للترقية» حسب المدة مش حسب درجات.</p></div>';
+  LEVELS.slice().reverse().forEach(function(l){
+    var ps=all.filter(function(p){return p.level===l}).sort(function(a,b){var x=a.levelSince||'9999-12-31',y=b.levelSince||'9999-12-31';return x<y?-1:x>y?1:0});
+    var nx=nextLevel(l);
+    out+='<div class="card"><h2>المستوى '+l+' ('+ps.length+')</h2>'+(ps.length?'<table><tr><th>الاسم</th><th>المجموعة</th><th>في المستوى من</th><th>عدد الأيام</th><th></th></tr>'+ps.map(function(p,i){
+      return '<tr><td>'+esc(p.name)+(i<3?' <span class="tag warn">مرشح للترقية</span>':'')+'</td><td>'+esc(p.group)+'</td><td>'+esc(p.levelSince||'—')+'</td><td>'+daysAtLevel(p)+'</td><td>'+(isAdmin()&&nx?'<button class="b g" onclick="setLevel(\''+p.id+'\',\''+nx+'\')">⬆️ '+nx+'</button>':'')+'<button class="b y" onclick="openProf(\''+p.id+'\')">📄 ملف</button></td></tr>';
+    }).join('')+'</table>':'<p class="hint">مفيش لاعبين في المستوى ده.</p>')+'</div>';
+  });
+  if(none.length)out+='<div class="card"><h2>مش محدد ('+none.length+')</h2><table><tr><th>الاسم</th><th>المجموعة</th><th>حدد المستوى</th></tr>'+none.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.group)+'</td><td>'+(isAdmin()?LEVELS.map(function(l){return '<button class="b" onclick="setLevel(\''+p.id+'\',\''+l+'\')">'+l+'</button>'}).join(' '):'')+'</td></tr>'}).join('')+'</table></div>';
+  return out;
+}
+function setSubFilter(v){window._sf=v;render()}
+function setCardGroup(v){window._cg=v;render()}
+function setPlayerGroup(v){window._pg=v;render()}
+function subTypeOf(p){
+  if(p.subType)return p.subType;
+  var last=D.pays.filter(function(x){return x.pid===p.id&&(x.type==='اشتراك 8 حصص'||x.type===BDAY)}).sort(function(a,b){return a.date<b.date?1:-1})[0];
+  return last?last.type:'—';
+}
+function subLeftTxt(p,s){
+  if(s.k==='none')return '—';
+  if(s.left!==undefined)return s.left+' حصة';
+  if(p.paidUntil)return Math.max(0,diff(p.paidUntil,today()))+' يوم';
+  return '—';
+}
+function filterBar(cur,items,fn){
+  return '<div class="row" style="margin:6px 0">'+items.map(function(b){
+    return '<button class="b '+(cur===b[0]?'g':'')+'" data-f="'+esc(b[0])+'" onclick="'+fn+'(this.getAttribute(\'data-f\'))">'+esc(b[1])+'</button>';
+  }).join(' ')+'</div>';
+}
+function subsOverview(){
+  var f=window._sf||'all';
+  var all=AP().map(function(p){return {p:p,s:status(p)}});
+  var cnt={ok:0,soon:0,exp:0,none:0};all.forEach(function(r){cnt[r.s.k]=(cnt[r.s.k]||0)+1});
+  var rows=all.filter(function(r){
+    if(f==='all')return true;
+    if(f.indexOf('grp:')===0)return r.p.group===f.slice(4);
+    return r.s.k===f;
+  });
+  rows.sort(function(a,b){
+    var ea=a.s.exp||'9999-12-31',eb=b.s.exp||'9999-12-31';
+    if(ea===eb)return a.p.name<b.p.name?-1:1;
+    return ea<eb?-1:1;
+  });
+  var items=[['all','الكل ('+all.length+')'],['ok','ساري ('+cnt.ok+')'],['soon','قرب يخلص ('+cnt.soon+')'],['exp','خلص ('+cnt.exp+')'],['none','لسه مشتركش ('+cnt.none+')']];
+  Object.keys(D.groups).forEach(function(g){items.push(['grp:'+g,g+' ('+all.filter(function(r){return r.p.group===g}).length+')'])});
+  var body=rows.length?rows.map(function(r){
+    var p=r.p,s=r.s;
+    return '<tr><td><b>'+esc(p.code)+'</b></td><td>'+esc(p.name)+'</td><td>'+esc(p.group)+'</td><td>'+esc(subTypeOf(p))+'</td><td>'+esc(p.subStart||'—')+'</td><td>'+esc(s.exp||'—')+'</td><td>'+subLeftTxt(p,s)+'</td><td>'+tag(p)+'</td><td><button class="b g" onclick="openProf(\''+p.id+'\')">📄 ملف</button><button class="b y" onclick="payFor(\''+p.id+'\')">دفع</button></td></tr>';
+  }).join(''):'<tr><td colspan="9" class="hint">مفيش نتايج للفلتر ده</td></tr>';
+  return '<div class="card"><h2>📋 كل الاشتراكات ('+rows.length+')</h2>'+filterBar(f,items,'setSubFilter')+
+    '<table><tr><th>كارت</th><th>الاسم</th><th>المجموعة</th><th>نوع الاشتراك</th><th>بداية الاشتراك</th><th>آخر حصة / الانتهاء</th><th>الباقي</th><th>الحالة</th><th></th></tr>'+body+'</table>'+
+    '<p class="hint">مرتب بالأقرب للانتهاء الأول. «آخر حصة» بتتحسب من أيام حصص المجموعة وأيام الإجازة.</p></div>';
+}
 function subs(){
   var td=today(),admin=isAdmin();
   var mine=D.pays.filter(function(x){return admin?true:(x.date===td&&x.by===ME.id)}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,40);
   var owing=AP().filter(function(p){return num(p.balance)>0});
-  return `<div class="card"><h2>تسجيل دفع</h2><div class="form"><div><label>اللاعب (لازم يكون مسجل في تبويب اللاعبين)</label><select id="pp" onchange="calcRem()"><option value="">اختار اللاعب</option>${AP().map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' - '+esc(p.group)+'</option>'}).join('')}</select></div>
+  return subsOverview()+`<div class="card"><h2>تسجيل دفع</h2><div class="form"><div><label>اللاعب (لازم يكون مسجل في تبويب اللاعبين)</label><select id="pp" onchange="calcRem()"><option value="">اختار اللاعب</option>${AP().map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' - '+esc(p.group)+'</option>'}).join('')}</select></div>
   <div><label>نوع الدفع</label><select id="pt" onchange="calcRem()">${SESSION_TYPES.map(function(t){return '<option>'+t+'</option>'}).join('')}</select></div>
   <div><label>المبلغ المدفوع</label><input id="pa" type="number" oninput="calcRem()"></div>
   <div><label>المبلغ المستحق (إجمالي الاشتراك)</label><input id="pdue" type="number" value="${D.lastDue||D.settings.price||''}" oninput="calcRem()"></div>
@@ -2705,7 +2783,7 @@ function doPay(){
     var g=D.groups[p.group];if(!g){alert('المجموعة بتاعة اللاعب مش موجودة');return}
     var first=sessionDates(start,g,1)[0];
     rec.due=due;rec.rem=Math.max(0,due-a);rec.balDelta=rec.rem;rec.start=first;rec.prevStart=p.subStart||'';rec.prevPaid=p.paidUntil||'';
-    p.subStart=first;p.paidUntil='';p.balance=num(p.balance)+rec.rem;
+    p.subStart=first;p.paidUntil='';p.balance=num(p.balance)+rec.rem;p.subType=type;
     rec.info=(type===BDAY?'اشتراك مجاني (عيد ميلاد) من ':'اشتراك 8 حصص من ')+first+' لحد '+sessionDates(first,g,SESS())[SESS()-1];
   }else if(type==='دفعة متبقية'){
     var pay=Math.min(a,num(p.balance));rec.balDelta=-pay;p.balance=num(p.balance)-pay;rec.rem=p.balance;rec.due=pay;
@@ -2881,9 +2959,13 @@ function barcode(txt){
 function cardPhoto(id){pickPhoto(function(d){var p=P(id);p.photo=d;logA('رفع صورة للاعب '+p.name);save();render()})}
 function rmPhoto(id){var p=P(id);delete p.photo;logA('حذف صورة اللاعب '+p.name);save();render()}
 function cards(){
-  return '<div class="card noprint"><h2>طباعة كروت اللاعبين</h2><p>ارفع صورة كل لاعب من الجدول تحت، وبعدين دوس طباعة واختار ورق A4. كل كارت فيه الاسم ورقم الكارت وباركود وصورة اللاعب.</p><button class="b g" onclick="window.print()">🖨️ طباعة الكروت</button><table style="margin-top:10px"><tr><th>اللاعب</th><th>الصورة</th><th></th></tr>'+D.players.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+(p.photo?'<img src="'+p.photo+'" style="height:48px;border-radius:5px">':'<span class="hint">مفيش</span>')+'</td><td><button class="b y" onclick="cardPhoto(\''+p.id+'\')">📷 '+(p.photo?'تغيير':'رفع صورة')+'</button>'+(p.photo?'<button class="b r" onclick="rmPhoto(\''+p.id+'\')">حذف</button>':'')+'</td></tr>'}).join('')+'</table></div>'+
+  var cg=window._cg||'';
+  var list=AP().filter(function(p){return !cg||p.group===cg});
+  var citems=[['','كل المجموعات ('+AP().length+')']];
+  Object.keys(D.groups).forEach(function(g){citems.push([g,g+' ('+AP().filter(function(p){return p.group===g}).length+')'])});
+  return '<div class="card noprint"><h2>طباعة كروت اللاعبين</h2>'+filterBar(cg,citems,'setCardGroup')+'<p>ارفع صورة كل لاعب من الجدول تحت، وبعدين دوس طباعة واختار ورق A4. كل كارت فيه الاسم ورقم الكارت وباركود وصورة اللاعب.</p><button class="b g" onclick="window.print()">🖨️ طباعة الكروت</button><table style="margin-top:10px"><tr><th>اللاعب</th><th>الصورة</th><th></th></tr>'+list.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+(p.photo?'<img src="'+p.photo+'" style="height:48px;border-radius:5px">':'<span class="hint">مفيش</span>')+'</td><td><button class="b y" onclick="cardPhoto(\''+p.id+'\')">📷 '+(p.photo?'تغيير':'رفع صورة')+'</button>'+(p.photo?'<button class="b r" onclick="rmPhoto(\''+p.id+'\')">حذف</button>':'')+'</td></tr>'}).join('')+'</table></div>'+
   '<style>@media print{header,nav,.noprint,.banner{display:none!important}body{background:#fff}main{padding:0}}.idc{display:inline-block;width:8.6cm;height:5.4cm;border:2px solid #1b1b1d;border-radius:10px;margin:4px;padding:8px;vertical-align:top;background:#fff;page-break-inside:avoid;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}.idc .top{background:#1b1b1d;color:#f0b43a;font-weight:bold;text-align:center;border-radius:5px;padding:3px;font-size:12px;border-bottom:3px solid #f08a1c}.idc .top img{height:24px;vertical-align:middle;margin-left:5px}.idc .ph{position:absolute;left:10px;top:42px;width:2.2cm;height:2.7cm;border:1px dashed #9a927f;color:#9a927f;font-size:11px;text-align:center;line-height:2.7cm;overflow:hidden}.idc .ph img{width:100%;height:100%;object-fit:cover;display:block}.idc .ph.has{border:2px solid #1b1b1d}.idc .nm{margin-top:10px;margin-right:2px;font-size:17px;font-weight:bold;width:5cm}.idc .gp{font-size:12px;color:#444;margin-top:2px}.idc .bc{position:absolute;bottom:6px;right:12px;width:5.2cm;text-align:center;font-size:12px}</style>'+
-  AP().map(function(p){return '<div class="idc"><div class="top"><img src="'+LOGO+'">'+BRAND+'</div><div class="ph'+(p.photo?' has':'')+'">'+(p.photo?'<img src="'+p.photo+'">':'الصورة')+'</div><div class="nm">'+esc(p.name)+'</div><div class="gp">'+esc(p.group)+'</div><div class="bc">'+barcode(p.code)+p.code+'</div></div>'}).join('')+(D.players.length?'':'<p class="hint">ضيف لاعبين الأول.</p>');
+  list.map(function(p){return '<div class="idc"><div class="top"><img src="'+LOGO+'">'+BRAND+'</div><div class="ph'+(p.photo?' has':'')+'">'+(p.photo?'<img src="'+p.photo+'">':'الصورة')+'</div><div class="nm">'+esc(p.name)+'</div><div class="gp">'+esc(p.group)+'</div><div class="bc">'+barcode(p.code)+p.code+'</div></div>'}).join('')+(list.length?'':'<p class="hint">ضيف لاعبين الأول.</p>');
 }
 function waPhone(s){var d=String(s||'').replace(/\D/g,'');if(!d)return '';if(d.indexOf('00')===0)d=d.slice(2);else if(d.charAt(0)==='0')d='20'+d.slice(1);else if(d.length===10&&d.charAt(0)==='1')d='20'+d;return d.length>=11?d:''}
 function waMsg(p){
@@ -2914,7 +2996,7 @@ function profile(){
   var pays=D.pays.filter(function(x){return x.pid===p.id}).sort(function(a,b){return a.date<b.date?1:-1});
   var nt=D.notes.filter(function(n){return (n.phone&&p.phone&&n.phone===p.phone)||(n.name&&n.name.trim()&&(p.name.indexOf(n.name.trim())>-1||n.name.indexOf(p.name)>-1))}).sort(function(a,b){return a.ts<b.ts?1:-1});
   H+='<div class="card"><div class="row noprint"><button class="b y" onclick="go(\'players\')">▶ رجوع للاعبين</button><button class="b g" onclick="window.print()">🖨️ طباعة الملف</button> '+waBtn(p)+'</div><div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:8px">'+(p.photo?'<img src="'+p.photo+'" style="height:120px;border-radius:8px">':'')+'<div><h2 style="margin:0">'+esc(p.name)+' <span class="hint">كارت '+esc(p.code)+'</span>'+(p.archived?' <span class="tag bad">مؤرشف</span>':'')+'</h2><div>المجموعة: <b>'+esc(p.group)+'</b> &nbsp; '+tag(p)+'</div><div>ولي الأمر: '+esc(p.guardian)+' &nbsp; تليفون: '+esc(p.phone)+'</div><div>تاريخ الميلاد: '+esc(p.birth)+(p.medical?' &nbsp; ⚕️ '+esc(p.medical):'')+'</div>'+(admin&&num(p.balance)>0?'<div style="color:#b3262d;font-weight:bold">متبقي عليه: '+num(p.balance)+'</div>':(num(p.balance)>0?'<div style="color:#b3262d;font-weight:bold">عليه مبلغ متبقي</div>':''))+'</div></div></div>';
-  H+=emgCard(p);H+=beltCard(p);H+='<div class="two"><div><div class="card"><h2>📋 الحضور (حضر '+np+' / غاب '+na+')</h2><div style="max-height:420px;overflow:auto"><table><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th><th>الوقت</th></tr>'+rows.map(function(r){return '<tr><td>'+r.d+'</td><td>'+DAYN[dt(r.d).getDay()]+'</td><td>'+(r.k?'<span class="tag ok">حضر</span>':'<span class="tag bad">غاب</span>')+'</td><td>'+t12(r.t)+'</td></tr>'}).join('')+'</table>'+(rows.length?'':'<p class="hint">لسه مفيش حضور مسجل.</p>')+'</div></div></div>';
+  H+=emgCard(p);H+=levelCard(p);H+=beltCard(p);H+='<div class="two"><div><div class="card"><h2>📋 الحضور (حضر '+np+' / غاب '+na+')</h2><div style="max-height:420px;overflow:auto"><table><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th><th>الوقت</th></tr>'+rows.map(function(r){return '<tr><td>'+r.d+'</td><td>'+DAYN[dt(r.d).getDay()]+'</td><td>'+(r.k?'<span class="tag ok">حضر</span>':'<span class="tag bad">غاب</span>')+'</td><td>'+t12(r.t)+'</td></tr>'}).join('')+'</table>'+(rows.length?'':'<p class="hint">لسه مفيش حضور مسجل.</p>')+'</div></div></div>';
   H+='<div><div class="card"><h2>💳 المدفوعات'+(admin?'':' (من غير مبالغ)')+'</h2><table><tr><th>التاريخ</th><th>النوع</th><th>التفاصيل</th>'+(admin?'<th>المدفوع</th><th>المتبقي</th>':'<th>الحالة</th>')+'</tr>'+pays.map(function(x){return '<tr><td>'+x.date+'</td><td>'+esc(x.type||'اشتراك')+'</td><td>'+esc(x.info||'')+'</td>'+(admin?'<td>'+esc(x.amount)+'</td><td>'+remTxt(x)+'</td>':'<td>'+(x.rem>0?'عليه متبقي':'مدفوع')+'</td>')+'</tr>'}).join('')+'</table>'+(pays.length?'':'<p class="hint">مفيش مدفوعات.</p>')+'</div>';
   H+='<div class="card"><h2>📝 الملاحظات المرتبطة ('+nt.length+')</h2>'+(nt.length?'<table><tr><th>الوقت</th><th>النوع</th><th>التفاصيل</th><th>الحالة</th></tr>'+nt.map(function(n){return '<tr><td>'+esc(fdt(n.ts))+'</td><td>'+esc(n.type)+'</td><td>'+esc(n.text)+'</td><td>'+(n.status==='done'?'تم الحل':'مفتوحة')+'</td></tr>'}).join('')+'</table>':'<p class="hint">مفيش ملاحظات مكتوبة باسم اللاعب أو رقم تليفونه.</p>')+'<p class="hint">الملاحظات بتتربط بالاسم أو رقم التليفون المكتوب فيها.</p></div></div></div>';
   return H;
